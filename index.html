@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang='zh-CN'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no'>
+<meta name='theme-color' content='#0B0B0D'>
+<meta name='mobile-web-app-capable' content='yes'>
+<meta name='apple-mobile-web-app-capable' content='yes'>
+<meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'>
+<link rel='manifest' href='manifest.json'>
+<link rel='apple-touch-icon' href='icon-192.png'>
+<link rel='icon' href='icon-192.png'>
+<title>研 · 打卡</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0B0B0D;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.09);--fg:#F5F5F7;--fg2:#9A9AA0;--fg3:#5D5D63;--accent:#0A84FF}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;overflow-x:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(60% 40% at 50% 0%,rgba(70,72,86,.5),transparent 70%);pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:86px}
+header{padding:26px 22px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.5);background:#17171b}
+.logo img{width:100%;height:100%;object-fit:cover;display:block}
+h1{font-size:19px;font-weight:600;letter-spacing:.5px}
+.sub{font-size:12px;color:var(--fg2);margin-top:3px}
+.daybadge{font-size:12px;color:var(--fg2);text-align:right;line-height:1.4}
+.daybadge b{display:block;font-size:21px;color:var(--fg);font-weight:600}
+main{flex:1;padding:6px 16px 0}
+.ringwrap{display:flex;align-items:center;justify-content:center;padding:8px 0 14px}
+.ringwrap svg{width:176px;height:176px}
+.tasks{display:flex;flex-direction:column;gap:10px}
+.task{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;position:relative;overflow:hidden;transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s}
+.task:active{transform:scale(.985)}
+.task.done{background:rgba(255,255,255,.025)}
+.task .bar{position:absolute;left:0;top:0;bottom:0;width:3px}
+.task .row{display:flex;align-items:center;gap:11px}
+.chk{width:26px;height:26px;border-radius:50%;border:1.6px solid var(--fg3);display:flex;align-items:center;justify-content:center;flex:0 0 auto;transition:all .2s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.chk.on{background:var(--accent);border-color:var(--accent)}
+.chk svg{width:15px;height:15px;opacity:0;transform:scale(.4);transition:all .2s cubic-bezier(.2,.8,.2,1)}
+.chk.on svg{opacity:1;transform:scale(1)}
+.meta{flex:1;min-width:0}
+.name{font-size:11.5px;color:var(--fg2);letter-spacing:.7px;margin-bottom:3px}
+.txt{font-size:14.5px;line-height:1.42;word-break:break-all}
+.task.done .txt{color:var(--fg3);text-decoration:line-through}
+.right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.dur{font-size:11.5px;color:var(--fg3);font-variant-numeric:tabular-nums;min-width:36px;text-align:right}
+.play{width:30px;height:30px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.play svg{width:11px;height:11px;fill:var(--fg)}
+.play.on{background:var(--accent);border-color:var(--accent)}
+.play.on svg{fill:#fff}
+.timerbar{position:fixed;left:0;right:0;bottom:84px;padding:0 16px;z-index:30;pointer-events:none}
+.timerbar .inner{max-width:560px;margin:0 auto;background:rgba(28,28,32,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--line);border-radius:18px;padding:11px 14px;display:flex;align-items:center;gap:12px;pointer-events:auto;transform:translateY(130%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.timerbar.on .inner{transform:translateY(0)}
+.tlabel{font-size:11px;color:var(--fg2)}
+.tbig{font-size:24px;font-variant-numeric:tabular-nums;font-weight:300;letter-spacing:.5px;line-height:1.15}
+.tacts{display:flex;gap:7px;margin-left:auto}
+.btn{border:none;border-radius:11px;padding:8px 13px;font-size:12.5px;font-family:inherit;background:var(--card2);color:var(--fg);cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.danger{background:rgba(255,69,58,.16);color:#FF6B60}
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 16px 10px}
+nav.tabbar .inner{max-width:560px;margin:0 auto;background:rgba(22,22,26,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--line);border-radius:20px;display:flex;padding:6px;gap:4px}
+nav.tabbar button{flex:1;border:none;background:transparent;color:var(--fg2);font-family:inherit;font-size:12px;padding:9px 4px;border-radius:15px;cursor:pointer;letter-spacing:.6px;transition:all .18s}
+nav.tabbar button.on{background:var(--card2);color:var(--fg)}
+.calhead{display:flex;align-items:center;justify-content:space-between;padding:10px 4px 14px}
+.calhead .m{font-size:17px;font-weight:600;letter-spacing:.6px}
+.calhead .nav{display:flex;gap:6px}
+.calhead .nav button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calgrid .wd{text-align:center;font-size:11px;color:var(--fg3);padding:2px 0 6px}
+.cell{aspect-ratio:1;border-radius:12px;background:var(--card);border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;transition:all .15s}
+.cell.empty{background:transparent;cursor:default}
+.cell .d{font-size:13px;font-variant-numeric:tabular-nums}
+.cell .dot{width:16px;height:3px;border-radius:2px;background:transparent}
+.cell.sel{border-color:var(--accent);background:rgba(10,132,255,.14)}
+.cell.today .d{color:var(--accent);font-weight:600}
+.detail{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;gap:14px;align-items:center}
+.detail .ring svg{width:108px;height:108px}
+.detail .legend{flex:1;display:flex;flex-direction:column;gap:7px}
+.lg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg2)}
+.lg i{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+.lg b{margin-left:auto;color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 16px;margin-top:14px}
+.setrow{display:flex;align-items:center;justify-content:space-between;padding:15px 2px;border-bottom:1px solid var(--line);gap:12px}
+.setrow:last-child{border-bottom:none}
+.setrow .k{font-size:14px}
+.setrow .v{font-size:13px;color:var(--fg2)}
+textarea{width:100%;height:130px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;color:var(--fg);font-family:ui-monospace,Menlo,monospace;font-size:11px;padding:10px;margin-top:10px;resize:vertical;-webkit-user-select:text;user-select:text}
+.hint{font-size:12px;color:var(--fg3);line-height:1.65;margin:10px 0 16px}
+.toast{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) scale(.9);background:rgba(42,42,48,.97);color:#fff;padding:12px 20px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:all .22s;z-index:99}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.empty-state{text-align:center;padding:70px 20px;color:var(--fg3);font-size:14px;line-height:1.9}
+</style>
+</head>
+<body>
+<div id='app'>
+<header>
+<div class='brand'>
+<div class='logo'><img src='icon-192.png' alt=''></div>
+<div><h1>研</h1><div class='sub' id='sub'>2027 年 12 月初试 · 每日推进</div></div>
+</div>
+<div class='daybadge' id='daybadge'></div>
+</header>
+<main id='view'></main>
+</div>
+<div class='timerbar' id='timerbar'><div class='inner'>
+<div><div class='tlabel' id='tlabel'>数学</div><div class='tbig' id='tbig'>00:00</div></div>
+<div class='tacts'>
+<button class='btn' id='tPause'>暂停</button>
+<button class='btn primary' id='tStop'>完成</button>
+</div>
+</div></div>
+<nav class='tabbar'><div class='inner'>
+<button data-tab='today' class='on'>今日</button>
+<button data-tab='cal'>日历</button>
+<button data-tab='set'>设置</button>
+</div></nav>
+<div class='toast' id='toast'></div>
+<script>
+const PLAN=["2026-12-14|数学 P35–37 连续性、间断点分类|英语 P2–10 简单句核心构成|408 P1–4 绪论、算法概念|单词 100 新词","2026-12-15|数学 P38–41 连续性质、闭区间性质|英语 P11–17 时态①一般时|408 P4–12 算法效率、本章题|单词 100 新词","2026-12-16|数学 P42–46 导数与微分概念|英语 P17–22 时态②进行/完成|408 P13–18 线性表、顺序表定义|单词 100 新词","2026-12-17|数学 P47–51 求导法则、高阶导数|英语 P22–27 时态③完成进行|408 P18–21 顺序表操作 +写代码|单词 100 新词","2026-12-18|数学 P52–54 导数定义题型|英语 P27–32 情态|408 P21–30 顺序表·试题|单词 100 新词","2026-12-19|数学 P54–58 复合/隐函数/参数方程|英语 P32–40 语态|408 P30–36 单链表定义与操作|单词 100 新词","2026-12-20|数学 660 题：第 1–2 章|英语 P40–43 否定、强调|408 P36–45 双链表/循环 +写代码|单词 100 新词","2026-12-21|数学 P59–62 罗尔、拉格朗日|英语 P44–53 限定词、形容词副词|408 P45–62 线性表·解析|单词 100 新词","2026-12-22|数学 P62–65 柯西、泰勒|英语 P53–62 介词短语|408 P63–69 栈 + 试题|单词 100 新词","2026-12-23|数学 P66–68 极值最值、凹向拐点|英语 P62–71 同位语、插入语|408 P69–76 栈解析、队列概念|单词 100 新词","2026-12-24|数学 P68–70 渐近线、方程的根|英语 P72–79 非谓语①②|408 P76–82 队列顺序/链式|单词 100 新词","2026-12-25|数学 P71–72 不等式证明|英语 P79–92 非谓语③④|408 P82–90 双端队列、试题|单词 100 新词","2026-12-26|数学 P72–73 中值定理证明题|英语 复习第一部分 + 造句|408 P90–96 栈队列应用|单词 100 新词","2026-12-27|数学 660 题：第 3 章|英语 附录长难句 5 句|408 P96–108 应用解析、数组矩阵|单词 100 新词","2026-12-28|数学 P74–76 不定积分概念与性质|英语 P94–101 并列句|408 P108–111 矩阵试题、串定义|单词 100 新词","2026-12-29|数学 P76–77 基本积分公式|英语 P102–109 宾语从句|408 P111–118 KMP 算法|单词 100 新词","2026-12-30|数学 P77–80 换元法|英语 P109–112 表语从句|408 P118–124 KMP 优化、串总结|单词 100 新词","2026-12-31|数学 P80–81 分部积分|英语 P110–112 主语从句|408 P124–129 树的基本概念|单词 100 新词","2027-01-01|数学 P81–84 三类常见可积函数|英语 P112–121 同位语从句|408 P129–140 二叉树概念|单词 100 新词","2027-01-02|数学 P85–89 不定积分常考题型|英语 P122–130 定语从句①|408 P140–146 遍历 +写代码|单词 100 新词","2027-01-03|数学 660 题：第 4 章|英语 P130–138 定语从句②|408 P146–152 线索二叉树、试题|单词 100 新词","2027-01-04|数学 P90–93 定积分概念、变上限|英语 P138–145 状语从句①|408 P152–168 遍历解析|单词 100 新词","2027-01-05|数学 P93–96 定积分的计算|英语 P145–151 状语从句②|408 P168–175 树、森林|单词 100 新词","2027-01-06|数学 P97–100 定积分计算题型|英语 P152–154 虚拟|408 P175–183 解析、哈夫曼|单词 100 新词","2027-01-07|数学 P100–103 变上限积分|英语 P154–159 倒装|408 P183–193 并查集、本章总结|单词 100 新词","2027-01-08|数学 P104–107 反常积分|英语 P159–164 强调|408 P194–201 图的概念|单词 100 新词","2027-01-09|数学 P108–110 反常积分题型|英语 复习第二部分|408 P201–206 图的存储|单词 100 新词","2027-01-10|数学 P111–118 定积分的应用|英语 P166–172 断开·标点|408 P206–214 图操作、试题|单词 100 新词","2027-01-11|数学 P119–122 微分方程、一阶|英语 P168–180 断开·连接词|408 P214–221 BFS/DFS +写代码|单词 100 新词","2027-01-12|数学 P122–126 可降阶、高阶线性|英语 P180–190 断开·主谓|408 P221–226 试题、最小生成树|单词 100 新词","2027-01-13|数学 P127–133 方程求解、综合、应用|英语 P190–202 简化长难句|408 P226–232 最短路径|单词 100 新词","2027-01-14|数学 P134–138 多元极限/偏导/全微分|英语 真题长难句 3 句|408 P232–237 拓扑、关键路径|单词 100 新词","2027-01-15|数学 P138–141 多元题型|英语 真题长难句 3 句|408 P237–246 图应用·试题|单词 100 新词","2027-01-16|数学 P141–145 复合、隐函数微分法|英语 真题长难句 3 句|408 P246–263 解析 + 本章总结|单词 100 新词","2027-01-17|数学 660 题：第 5 章|英语 真题长难句 3 句|408 第 6 章 回炉|单词 100 新词","2027-01-18|数学 P145–153 多元极值、拉格朗日|英语 P203–216 分裂结构|408 P264–272 顺序、折半查找|单词 100 新词","2027-01-19|数学 P154–156 二重积分概念性质|英语 P203–216 续|408 P272–282 试题、BST|单词 100 新词","2027-01-20|数学 P156–160 二重积分计算|英语 P216–225 嵌套结构|408 P282–291 平衡二叉树、红黑树|单词 100 新词","2027-01-21|数学 P162–165 常数项级数|英语 P225–244 平行结构|408 P291–304 试题、B 树|单词 100 新词","2027-01-22|数学 P165–168 审敛准则与题型|英语 附录 5 句|408 P304–311 B+树、试题|单词 100 新词","2027-01-23|数学 P168–171 幂级数收敛域|英语 附录 5 句|408 P311–324 解析、散列表|单词 100 新词","2027-01-24|数学 P176–180 傅里叶级数|英语 附录 5 句|408 P324–331 散列试题、总结|单词 100 新词","2027-01-25|数学 P181–183 向量代数|英语 真题长难句 3 句|408 P331–338 排序概念、插入排序|单词 100 新词","2027-01-26|数学 P183–186 空间平面与直线|英语 真题长难句 3 句|408 P338–346 试题、冒泡、快排|单词 100 新词","2027-01-27|数学 P186–188 曲面与空间曲线|英语 真题长难句 3 句|408 P346–357 快排试题、选择排序|单词 100 新词","2027-01-28|数学 P188–191 多元微分几何应用|英语 真题长难句 3 句|408 P357–370 堆排序、试题|单词 100 新词","2027-01-29|数学 P191–195 三重积分|英语 真题长难句 3 句|408 P370–380 归并、基数、比较|单词 100 新词","2027-01-30|数学 P195–202 曲线积分（两类）|英语 真题长难句 3 句|408 P380–386 外部排序|单词 100 新词","2027-01-31|数学 P202–206 曲面积分（两类）|英语 真题长难句 3 句|408 P386–392 试题、全章回炉|单词 100 新词"];
+var KEY='ky_v1';
+var NM={math:'数学',eng:'英语',cs:'408',word:'单词'};
+var CM={math:'#0A84FF',eng:'#FF9F0A',cs:'#30D158',word:'#BF5AF2'};
+function p2(n){return (n<10?'0':'')+n}
+function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function fmtClock(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h>0?(h+':'+p2(m)+':'+p2(x)):(p2(m)+':'+p2(x))}
+function fmtDur(s){s=Math.floor(s||0);if(s<60)return s+'s';var m=Math.round(s/60);if(m<60)return m+'m';var h=Math.floor(m/60),mm=m%60;return mm?h+'h'+mm+'m':h+'h'}
+function buildPlan(){var o={};PLAN.forEach(function(line){var p=line.split('|');o[p[0]]=[{k:'math',t:p[1],done:false,sec:0},{k:'eng',t:p[2],done:false,sec:0},{k:'cs',t:p[3],done:false,sec:0},{k:'word',t:p[4],done:false,sec:0}];});return o}
+function loadS(){try{var r=localStorage.getItem(KEY);if(!r)return null;var o=JSON.parse(r);if(o&&o.v===1&&o.days)return o}catch(e){}return null}
+var S=loadS()||{v:1,days:buildPlan(),timer:null,tab:'today',cm:null,sel:null};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},1700)}
+var AC=null;
+function beep(f,d,v){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(AC.destination);var t=AC.currentTime;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.12,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d+0.03)}catch(e){}}
+function tick2(){beep(880,0.055,0.09);setTimeout(function(){beep(1320,0.11,0.10)},70)}
+function sumSec(items){var s=0;items.forEach(function(i){s+=i.sec||0});return s}
+function ringSVG(items,size,sw,big,small){
+  var r=(size-sw)/2,c=2*Math.PI*r,off=0,out='',total=sumSec(items);
+  items.forEach(function(it){var f=total?(it.sec||0)/total:0;if(f<=0)return;var len=c*f;
+    out+='<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="none" stroke="'+CM[it.k]+'" stroke-width="'+sw+'" stroke-dasharray="'+len.toFixed(2)+' '+(c-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+(size/2)+' '+(size/2)+')"/>';
+    off+=len;});
+  if(total<=0){out+='<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="'+sw+'"/>'}
+  return '<svg viewBox="0 0 '+size+' '+size+'">'+out+
+    '<text x="'+(size/2)+'" y="'+(size/2+(big.length>4?-2:2))+'" text-anchor="middle" fill="#F5F5F7" font-size="'+(size*0.15)+'" font-weight="300">'+big+'</text>'+
+    (small?'<text x="'+(size/2)+'" y="'+(size/2+size*0.115)+'" text-anchor="middle" fill="#8A8A90" font-size="'+(size*0.072)+'">'+small+'</text>':'')+'</svg>';
+}
+function renderToday(){
+  var now=new Date(), ds=ymd(now), items=S.days[ds];
+  var wd=['日','一','二','三','四','五','六'][now.getDay()];
+  document.getElementById('daybadge').innerHTML='<b>'+p2(now.getMonth()+1)+'/'+p2(now.getDate())+'</b>周'+wd;
+  var view=document.getElementById('view');
+  if(!items){view.innerHTML='<div class="empty-state">今天不在 12.14 – 1.31 的计划期内<br><br>去「日历」可以回看任何一天</div>';return}
+  var total=sumSec(items), done=items.filter(function(i){return i.done}).length;
+  var h='<div class="ringwrap">'+ringSVG(items,176,16,fmtDur(total),done+' / '+items.length+' 项')+'</div>';
+  h+='<div class="tasks">';
+  items.forEach(function(it,idx){
+    var run=S.timer&&S.timer.k===it.k&&S.timer.ds===ds;
+    h+='<div class="task'+(it.done?' done':'')+'">';
+    h+='<div class="bar" style="background:'+CM[it.k]+'"></div><div class="row">';
+    h+='<div class="chk'+(it.done?' on':'')+'" data-act="chk" data-i="'+idx+'"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>';
+    h+='<div class="meta"><div class="name">'+NM[it.k]+'</div><div class="txt">'+it.t+'</div></div>';
+    h+='<div class="right"><div class="dur">'+(it.sec?fmtDur(it.sec):'')+'</div>';
+    h+='<div class="play'+(run&&!S.timer.paused?' on':'')+'" data-act="play" data-i="'+idx+'"><svg viewBox="0 0 24 24"><path d="'+(run&&!S.timer.paused?'M7 5h4v14H7zM13 5h4v14h-4z':'M8 5v14l11-7z')+'"/></svg></div>';
+    h+='</div></div></div>';
+  });
+  h+='</div>';
+  view.innerHTML=h;
+}
+
+function elapsed(){if(!S.timer)return 0;var t=S.timer;if(t.paused)return t.acc||0;return (t.acc||0)+(Date.now()-t.start)/1000}
+function syncTimer(){
+  var bar=document.getElementById('timerbar');
+  if(!S.timer){bar.classList.remove('on');return}
+  bar.classList.add('on');
+  document.getElementById('tlabel').textContent=NM[S.timer.k]+' · 计时中';
+  document.getElementById('tbig').textContent=fmtClock(elapsed());
+  document.getElementById('tPause').textContent=S.timer.paused?'继续':'暂停';
+}
+function startTimer(k,ds){
+  if(S.timer){var same=S.timer.k===k&&S.timer.ds===ds;stopTimer();if(same)return}
+  S.timer={k:k,ds:ds,start:Date.now(),acc:0,paused:false};
+  save();syncTimer();renderToday();beep(1046,0.06,0.08);
+}
+function stopTimer(){
+  if(!S.timer)return;
+  var e=Math.round(elapsed()),items=S.days[S.timer.ds];
+  if(items){items.forEach(function(it){if(it.k===S.timer.k)it.sec=(it.sec||0)+e})}
+  var kept=e>=5?'已记 '+fmtDur(e):'';
+  S.timer=null;save();
+  document.getElementById('timerbar').classList.remove('on');
+  renderToday();
+  if(kept)toast(kept);
+}
+function toggleTask(ds,i){
+  var it=S.days[ds]&&S.days[ds][i];if(!it)return;
+  it.done=!it.done;save();
+  if(it.done){tick2();try{navigator.vibrate&&navigator.vibrate(14)}catch(e){}}else{beep(420,0.05,0.06)}
+  if(S.tab==='today')renderToday();
+}
+
+document.getElementById('view').addEventListener('click',function(e){
+  var t=e.target, el=null;
+  while(t&&t!==this){if(t.getAttribute&&t.getAttribute('data-act')){el=t;break}t=t.parentNode}
+  if(!el)return;
+  var act=el.getAttribute('data-act');
+  if(act==='chk'){toggleTask(ymd(new Date()),+el.getAttribute('data-i'))}
+  else if(act==='play'){var i=+el.getAttribute('data-i');var items=S.days[ymd(new Date())];if(items)startTimer(items[i].k,ymd(new Date()))}
+});
+document.getElementById('tPause').addEventListener('click',function(){
+  if(!S.timer)return;var t=S.timer;
+  if(t.paused){t.start=Date.now();t.paused=false}else{t.acc=elapsed();t.paused=true;t.start=Date.now()}
+  save();syncTimer();
+});
+document.getElementById('tStop').addEventListener('click',function(){
+  if(!S.timer)return;stopTimer();beep(660,0.12,0.09);
+});
+setInterval(function(){if(S.timer&&!S.timer.paused)syncTimer()},250);
+function renderCal(){
+  var now=new Date();
+  var cm=S.cm||{y:now.getFullYear(),m:now.getMonth()};S.cm=cm;
+  var first=new Date(cm.y,cm.m,1), start=first.getDay(), days=new Date(cm.y,cm.m+1,0).getDate();
+  var todayStr=ymd(now), sel=S.sel||todayStr;
+  var h='<div class="calhead"><div class="m">'+cm.y+' 年 '+(cm.m+1)+' 月</div><div class="nav"><button data-nav="-1">‹</button><button data-nav="1">›</button></div></div>';
+  h+='<div class="calgrid">';
+  ['日','一','二','三','四','五','六'].forEach(function(w){h+='<div class="wd">'+w+'</div>'});
+  for(var i=0;i<start;i++)h+='<div class="cell empty"></div>';
+  for(var d=1;d<=days;d++){
+    var ds=cm.y+'-'+p2(cm.m+1)+'-'+p2(d), items=S.days[ds], tot=items?sumSec(items):0;
+    var op=tot>0?Math.min(1,0.16+tot/16200):0;
+    var col=tot>0?'rgba(10,132,255,'+op.toFixed(2)+')':'transparent';
+    var cls='cell'+(ds===todayStr?' today':'')+(ds===sel?' sel':'');
+    h+='<div class="'+cls+'" data-day="'+ds+'"><div class="d">'+d+'</div><div class="dot" style="background:'+col+'"></div></div>';
+  }
+  h+='</div>';
+  var dit=S.days[sel];
+  if(dit){
+    h+='<div class="detail"><div class="ring">'+ringSVG(dit,108,12,fmtDur(sumSec(dit)),'')+'</div><div class="legend">';
+    dit.forEach(function(it){h+='<div class="lg"><i style="background:'+CM[it.k]+'"></i>'+NM[it.k]+'<b>'+(it.sec?fmtDur(it.sec):'—')+'</b></div>'});
+    h+='</div></div>';
+  }else{h+='<div class="detail" style="justify-content:center;color:var(--fg3);font-size:13px;padding:26px">这一天没有记录</div>'}
+  document.getElementById('view').innerHTML=h;
+}
+
+function renderSet(){
+  var tot=0,cnt=0,dn=0;
+  Object.keys(S.days).forEach(function(k){S.days[k].forEach(function(it){tot+=it.sec||0;cnt++;if(it.done)dn++})});
+  var h='<div class="sect">总览</div><div class="box">';
+  h+='<div class="setrow"><span class="k">累计学习</span><span class="v">'+fmtDur(tot)+'</span></div>';
+  h+='<div class="setrow"><span class="k">完成任务</span><span class="v">'+dn+' / '+cnt+'</span></div>';
+  h+='<div class="setrow"><span class="k">计划天数</span><span class="v">'+Object.keys(S.days).length+' 天</span></div>';
+  h+='</div><div class="sect">数据备份</div><div class="box">';
+  h+='<div class="setrow"><span class="k">导出</span><button class="btn" id="btnExp">复制备份</button></div>';
+  h+='<div class="setrow"><span class="k">导入</span><button class="btn" id="btnImp">从下面恢复</button></div>';
+  h+='<div class="setrow"><span class="k" style="color:#FF6B60">清空全部数据</span><button class="btn danger" id="btnClr">清空</button></div>';
+  h+='</div><textarea id="ta" placeholder="点「复制备份」后会生成一段文本，发给自己的微信收藏；换手机时粘回来点「从下面恢复」"></textarea>';
+  h+='<p class="hint">数据只存在这台手机的浏览器里。清理浏览器数据就会丢，建议每周导出一次。</p>';
+  document.getElementById('view').innerHTML=h;
+  document.getElementById('btnExp').onclick=function(){
+    var txt=JSON.stringify(S);
+    document.getElementById('ta').value=txt;
+    try{navigator.clipboard.writeText(txt).then(function(){toast('已复制')},function(){toast('已生成，请手动复制')})}catch(e){toast('已生成，请手动复制')}
+  };
+  document.getElementById('btnImp').onclick=function(){
+    var v=document.getElementById('ta').value.trim();
+    if(!v){toast('先粘贴备份文本');return}
+    try{var o=JSON.parse(v);if(!o||!o.days)throw 0;
+      Object.keys(o.days).forEach(function(k){
+        if(!S.days[k]){S.days[k]=o.days[k];return}
+        o.days[k].forEach(function(ni,idx){var t=S.days[k][idx];if(!t)return;if(ni.sec>t.sec)t.sec=ni.sec;if(ni.done)t.done=true})
+      });
+      save();toast('已导入');go('today');
+    }catch(e){toast('格式不对')}
+  };
+  document.getElementById('btnClr').onclick=function(){
+    if(!confirm('清空所有打卡和计时记录？'))return;
+    S={v:1,days:buildPlan(),timer:null,tab:'today',cm:null,sel:null};
+    save();toast('已清空');go('today');
+  };
+}
+
+function go(tab){
+  S.tab=tab;save();
+  var bs=document.querySelectorAll('nav.tabbar button');
+  for(var i=0;i<bs.length;i++){bs[i].classList.toggle('on',bs[i].getAttribute('data-tab')===tab)}
+  if(tab==='today')renderToday();else if(tab==='cal')renderCal();else renderSet();
+  window.scrollTo(0,0);
+}
+var tabs=document.querySelectorAll('nav.tabbar button');
+for(var ti=0;ti<tabs.length;ti++){(function(b){b.onclick=function(){go(b.getAttribute('data-tab'))}})(tabs[ti])}
+
+document.getElementById('view').addEventListener('click',function(e){
+  var t=e.target;
+  while(t&&t!==this){
+    if(t.getAttribute&&t.getAttribute('data-nav')){
+      var step=+t.getAttribute('data-nav'),cm=S.cm||{y:new Date().getFullYear(),m:new Date().getMonth()};
+      var m=cm.m+step,y=cm.y;if(m<0){m=11;y--}if(m>11){m=0;y++}
+      S.cm={y:y,m:m};save();renderCal();return;
+    }
+    if(t.getAttribute&&t.getAttribute('data-day')){
+      S.sel=t.getAttribute('data-day');save();renderCal();return;
+    }
+    t=t.parentNode;
+  }
+});
+
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',function(){if(document.hidden)save();else{syncTimer();if(S.tab==='today')renderToday()}});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+go(S.tab||'today');
+syncTimer();
+</script>
+</body>
+</html>
