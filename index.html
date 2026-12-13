@@ -14,7 +14,9 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#0B0B0D;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.09);--fg:#F5F5F7;--fg2:#9A9AA0;--fg3:#5D5D63;--accent:#0A84FF}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%}
+body{font-size:16px}
 body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;overflow-x:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 body::before{content:'';position:fixed;inset:0;background:radial-gradient(60% 40% at 50% 0%,rgba(70,72,86,.5),transparent 70%);pointer-events:none;z-index:0}
 #app{position:relative;z-index:1;max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:86px}
@@ -28,7 +30,7 @@ h1{font-size:19px;font-weight:600;letter-spacing:.5px}
 .daybadge b{display:block;font-size:21px;color:var(--fg);font-weight:600}
 main{flex:1;padding:6px 16px 0}
 .ringwrap{display:flex;align-items:center;justify-content:center;padding:8px 0 14px}
-.ringwrap svg{width:176px;height:176px}
+.ringwrap svg{width:clamp(150px,45vw,186px);height:clamp(150px,45vw,186px)}
 .tasks{display:flex;flex-direction:column;gap:10px}
 .task{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;position:relative;overflow:hidden;transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s}
 .task:active{transform:scale(.985)}
@@ -41,8 +43,8 @@ main{flex:1;padding:6px 16px 0}
 .chk.on svg{opacity:1;transform:scale(1)}
 .meta{flex:1;min-width:0}
 .name{font-size:11.5px;color:var(--fg2);letter-spacing:.7px;margin-bottom:3px}
-.txt{font-size:14.5px;line-height:1.42;word-break:break-all}
-.task.done .txt{color:var(--fg3);text-decoration:line-through}
+.txt{font-size:14.5px;line-height:1.45;word-break:break-word}
+.task.done .txt{color:var(--fg3);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.22);text-decoration-thickness:1px}
 .right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .dur{font-size:11.5px;color:var(--fg3);font-variant-numeric:tabular-nums;min-width:36px;text-align:right}
 .play{width:30px;height:30px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -90,6 +92,48 @@ textarea{width:100%;height:130px;background:rgba(0,0,0,.35);border:1px solid var
 .toast{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) scale(.9);background:rgba(42,42,48,.97);color:#fff;padding:12px 20px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:all .22s;z-index:99}
 .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .empty-state{text-align:center;padding:70px 20px;color:var(--fg3);font-size:14px;line-height:1.9}
+@font-face{font-family:'Brush';src:url('font-wei.woff2') format('woff2');font-display:swap}
+.brush{font-family:'Brush',serif;letter-spacing:1px}
+.countdown{display:flex;align-items:baseline;gap:7px;padding:2px 22px 12px;color:var(--fg2)}
+.countdown .cdl{font-size:13px;color:var(--fg3)}
+.countdown b{font-family:'Brush',serif;font-size:34px;font-weight:400;color:var(--fg);line-height:1;letter-spacing:2px}
+.countdown .unit{font-family:'Brush',serif;font-size:15px;color:var(--fg3)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+#glow{position:fixed;inset:0;pointer-events:none;z-index:55;opacity:0;transition:opacity .5s ease;box-shadow:inset 0 0 150px 26px transparent}
+#glow.on{opacity:1}
+circle.live{transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1),stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+.chartbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 14px 10px;margin-top:14px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:104px}
+.bar-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer}
+.barstack{width:100%;display:flex;flex-direction:column-reverse;border-radius:4px;overflow:hidden;min-height:2px;background:rgba(255,255,255,.04);opacity:.9;transition:opacity .15s}
+.bar-col.sel .barstack{opacity:1;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+.seg{width:100%}
+.barlab{text-align:center;font-size:9.5px;color:var(--fg3);padding-top:5px;font-variant-numeric:tabular-nums}
+.chartlegend{display:flex;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.chartlegend span{font-size:10.5px;color:var(--fg3);display:flex;align-items:center;gap:5px}
+.chartlegend i{width:7px;height:7px;border-radius:2px}
+/* --- 精致化 --- */
+.task{box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 1px 2px rgba(0,0,0,.25)}
+.task .bar{box-shadow:0 0 10px -2px currentColor}
+circle.live{stroke-linecap:round}
+nav.tabbar .inner{box-shadow:0 8px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
+nav.tabbar button{position:relative}
+nav.tabbar button.on{background:transparent}
+nav.tabbar button.on::after{content:'';position:absolute;left:50%;bottom:3px;transform:translateX(-50%);width:16px;height:2px;border-radius:2px;background:var(--fg);opacity:.85}
+.daybadge b{font-weight:300;letter-spacing:1px}
+.countdown b{text-shadow:0 2px 18px rgba(255,255,255,.14)}
+.ringwrap{position:relative}
+.ringwrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(50% 40% at 50% 42%,rgba(255,255,255,.055),transparent 70%)}
+.chk{box-shadow:0 0 0 0 rgba(10,132,255,0)}
+.chk.on{box-shadow:0 0 14px -2px rgba(10,132,255,.65)}
+.play{transition:transform .15s}
+.play:active{transform:scale(.9)}
+.barlab{letter-spacing:.5px}
+.seg:nth-child(odd){opacity:.94}
+nav.tabbar .inner{background:#17171B;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+nav.tabbar button{color:#8A8A90}
+nav.tabbar button.on{background:#303038;color:#F5F5F7;font-weight:500}
+nav.tabbar button.on::after{display:none}
 </style>
 </head>
 <body>
@@ -97,10 +141,11 @@ textarea{width:100%;height:130px;background:rgba(0,0,0,.35);border:1px solid var
 <header>
 <div class='brand'>
 <div class='logo'><img src='icon-192.png' alt=''></div>
-<div><h1>研</h1><div class='sub' id='sub'>2027 年 12 月初试 · 每日推进</div></div>
+<div><h1 class='brush' style='font-size:23px;font-weight:400;letter-spacing:2px'>研</h1><div class='sub' id='sub'>2027 年 12 月初试 · 每日推进</div></div>
 </div>
 <div class='daybadge' id='daybadge'></div>
 </header>
+<div class='countdown' id='countdown'></div>
 <main id='view'></main>
 </div>
 <div class='timerbar' id='timerbar'><div class='inner'>
@@ -115,6 +160,8 @@ textarea{width:100%;height:130px;background:rgba(0,0,0,.35);border:1px solid var
 <button data-tab='cal'>日历</button>
 <button data-tab='set'>设置</button>
 </div></nav>
+<canvas id='fx'></canvas>
+<div id='glow'></div>
 <div class='toast' id='toast'></div>
 <script>
 const PLAN=["2026-12-14|数学 P35–37 连续性、间断点分类|英语 P2–10 简单句核心构成|408 P1–4 绪论、算法概念|单词 100 新词","2026-12-15|数学 P38–41 连续性质、闭区间性质|英语 P11–17 时态①一般时|408 P4–12 算法效率、本章题|单词 100 新词","2026-12-16|数学 P42–46 导数与微分概念|英语 P17–22 时态②进行/完成|408 P13–18 线性表、顺序表定义|单词 100 新词","2026-12-17|数学 P47–51 求导法则、高阶导数|英语 P22–27 时态③完成进行|408 P18–21 顺序表操作 +写代码|单词 100 新词","2026-12-18|数学 P52–54 导数定义题型|英语 P27–32 情态|408 P21–30 顺序表·试题|单词 100 新词","2026-12-19|数学 P54–58 复合/隐函数/参数方程|英语 P32–40 语态|408 P30–36 单链表定义与操作|单词 100 新词","2026-12-20|数学 660 题：第 1–2 章|英语 P40–43 否定、强调|408 P36–45 双链表/循环 +写代码|单词 100 新词","2026-12-21|数学 P59–62 罗尔、拉格朗日|英语 P44–53 限定词、形容词副词|408 P45–62 线性表·解析|单词 100 新词","2026-12-22|数学 P62–65 柯西、泰勒|英语 P53–62 介词短语|408 P63–69 栈 + 试题|单词 100 新词","2026-12-23|数学 P66–68 极值最值、凹向拐点|英语 P62–71 同位语、插入语|408 P69–76 栈解析、队列概念|单词 100 新词","2026-12-24|数学 P68–70 渐近线、方程的根|英语 P72–79 非谓语①②|408 P76–82 队列顺序/链式|单词 100 新词","2026-12-25|数学 P71–72 不等式证明|英语 P79–92 非谓语③④|408 P82–90 双端队列、试题|单词 100 新词","2026-12-26|数学 P72–73 中值定理证明题|英语 复习第一部分 + 造句|408 P90–96 栈队列应用|单词 100 新词","2026-12-27|数学 660 题：第 3 章|英语 附录长难句 5 句|408 P96–108 应用解析、数组矩阵|单词 100 新词","2026-12-28|数学 P74–76 不定积分概念与性质|英语 P94–101 并列句|408 P108–111 矩阵试题、串定义|单词 100 新词","2026-12-29|数学 P76–77 基本积分公式|英语 P102–109 宾语从句|408 P111–118 KMP 算法|单词 100 新词","2026-12-30|数学 P77–80 换元法|英语 P109–112 表语从句|408 P118–124 KMP 优化、串总结|单词 100 新词","2026-12-31|数学 P80–81 分部积分|英语 P110–112 主语从句|408 P124–129 树的基本概念|单词 100 新词","2027-01-01|数学 P81–84 三类常见可积函数|英语 P112–121 同位语从句|408 P129–140 二叉树概念|单词 100 新词","2027-01-02|数学 P85–89 不定积分常考题型|英语 P122–130 定语从句①|408 P140–146 遍历 +写代码|单词 100 新词","2027-01-03|数学 660 题：第 4 章|英语 P130–138 定语从句②|408 P146–152 线索二叉树、试题|单词 100 新词","2027-01-04|数学 P90–93 定积分概念、变上限|英语 P138–145 状语从句①|408 P152–168 遍历解析|单词 100 新词","2027-01-05|数学 P93–96 定积分的计算|英语 P145–151 状语从句②|408 P168–175 树、森林|单词 100 新词","2027-01-06|数学 P97–100 定积分计算题型|英语 P152–154 虚拟|408 P175–183 解析、哈夫曼|单词 100 新词","2027-01-07|数学 P100–103 变上限积分|英语 P154–159 倒装|408 P183–193 并查集、本章总结|单词 100 新词","2027-01-08|数学 P104–107 反常积分|英语 P159–164 强调|408 P194–201 图的概念|单词 100 新词","2027-01-09|数学 P108–110 反常积分题型|英语 复习第二部分|408 P201–206 图的存储|单词 100 新词","2027-01-10|数学 P111–118 定积分的应用|英语 P166–172 断开·标点|408 P206–214 图操作、试题|单词 100 新词","2027-01-11|数学 P119–122 微分方程、一阶|英语 P168–180 断开·连接词|408 P214–221 BFS/DFS +写代码|单词 100 新词","2027-01-12|数学 P122–126 可降阶、高阶线性|英语 P180–190 断开·主谓|408 P221–226 试题、最小生成树|单词 100 新词","2027-01-13|数学 P127–133 方程求解、综合、应用|英语 P190–202 简化长难句|408 P226–232 最短路径|单词 100 新词","2027-01-14|数学 P134–138 多元极限/偏导/全微分|英语 真题长难句 3 句|408 P232–237 拓扑、关键路径|单词 100 新词","2027-01-15|数学 P138–141 多元题型|英语 真题长难句 3 句|408 P237–246 图应用·试题|单词 100 新词","2027-01-16|数学 P141–145 复合、隐函数微分法|英语 真题长难句 3 句|408 P246–263 解析 + 本章总结|单词 100 新词","2027-01-17|数学 660 题：第 5 章|英语 真题长难句 3 句|408 第 6 章 回炉|单词 100 新词","2027-01-18|数学 P145–153 多元极值、拉格朗日|英语 P203–216 分裂结构|408 P264–272 顺序、折半查找|单词 100 新词","2027-01-19|数学 P154–156 二重积分概念性质|英语 P203–216 续|408 P272–282 试题、BST|单词 100 新词","2027-01-20|数学 P156–160 二重积分计算|英语 P216–225 嵌套结构|408 P282–291 平衡二叉树、红黑树|单词 100 新词","2027-01-21|数学 P162–165 常数项级数|英语 P225–244 平行结构|408 P291–304 试题、B 树|单词 100 新词","2027-01-22|数学 P165–168 审敛准则与题型|英语 附录 5 句|408 P304–311 B+树、试题|单词 100 新词","2027-01-23|数学 P168–171 幂级数收敛域|英语 附录 5 句|408 P311–324 解析、散列表|单词 100 新词","2027-01-24|数学 P176–180 傅里叶级数|英语 附录 5 句|408 P324–331 散列试题、总结|单词 100 新词","2027-01-25|数学 P181–183 向量代数|英语 真题长难句 3 句|408 P331–338 排序概念、插入排序|单词 100 新词","2027-01-26|数学 P183–186 空间平面与直线|英语 真题长难句 3 句|408 P338–346 试题、冒泡、快排|单词 100 新词","2027-01-27|数学 P186–188 曲面与空间曲线|英语 真题长难句 3 句|408 P346–357 快排试题、选择排序|单词 100 新词","2027-01-28|数学 P188–191 多元微分几何应用|英语 真题长难句 3 句|408 P357–370 堆排序、试题|单词 100 新词","2027-01-29|数学 P191–195 三重积分|英语 真题长难句 3 句|408 P370–380 归并、基数、比较|单词 100 新词","2027-01-30|数学 P195–202 曲线积分（两类）|英语 真题长难句 3 句|408 P380–386 外部排序|单词 100 新词","2027-01-31|数学 P202–206 曲面积分（两类）|英语 真题长难句 3 句|408 P386–392 试题、全章回炉|单词 100 新词"];
@@ -124,26 +171,107 @@ var CM={math:'#0A84FF',eng:'#FF9F0A',cs:'#30D158',word:'#BF5AF2'};
 function p2(n){return (n<10?'0':'')+n}
 function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
 function fmtClock(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h>0?(h+':'+p2(m)+':'+p2(x)):(p2(m)+':'+p2(x))}
-function fmtDur(s){s=Math.floor(s||0);if(s<60)return s+'s';var m=Math.round(s/60);if(m<60)return m+'m';var h=Math.floor(m/60),mm=m%60;return mm?h+'h'+mm+'m':h+'h'}
+function fmtDur(s){
+  s=Math.floor(s||0);
+  if(s<=0)return '0';
+  if(s<60)return s+'s';
+  var m=Math.floor(s/60);
+  if(m<60)return m+'min';
+  var h=Math.floor(m/60),mm=m%60;
+  if(h<24)return mm?(h+'h'+mm+'min'):(h+'h');
+  var d=Math.floor(h/24),hh=h%24;
+  return hh?(d+'d'+hh+'h'):(d+'d');
+}
 function buildPlan(){var o={};PLAN.forEach(function(line){var p=line.split('|');o[p[0]]=[{k:'math',t:p[1],done:false,sec:0},{k:'eng',t:p[2],done:false,sec:0},{k:'cs',t:p[3],done:false,sec:0},{k:'word',t:p[4],done:false,sec:0}];});return o}
 function loadS(){try{var r=localStorage.getItem(KEY);if(!r)return null;var o=JSON.parse(r);if(o&&o.v===1&&o.days)return o}catch(e){}return null}
 var S=loadS()||{v:1,days:buildPlan(),timer:null,tab:'today',cm:null,sel:null};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},1700)}
 var AC=null;
-function beep(f,d,v){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(AC.destination);var t=AC.currentTime;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.12,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d+0.03)}catch(e){}}
+function ensureAC(){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended'){AC.resume()}
+  }catch(e){}
+  return AC;
+}
+function beep(f,d,v){try{AC=ensureAC();var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(AC.destination);var t=AC.currentTime;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.12,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d+0.03)}catch(e){}}
 function tick2(){beep(880,0.055,0.09);setTimeout(function(){beep(1320,0.11,0.10)},70)}
+function thump(low){
+  try{
+    AC=ensureAC();
+    var n=Math.floor(AC.sampleRate*0.038), buf=AC.createBuffer(1,n,AC.sampleRate), d=buf.getChannelData(0);
+    for(var i=0;i<n;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
+    var s=AC.createBufferSource(); s.buffer=buf;
+    var f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=low?260:430;
+    var g=AC.createGain(); g.gain.value=low?0.34:0.26;
+    s.connect(f); f.connect(g); g.connect(AC.destination); s.start();
+  }catch(e){}
+}
 function sumSec(items){var s=0;items.forEach(function(i){s+=i.sec||0});return s}
 function ringSVG(items,size,sw,big,small){
   var r=(size-sw)/2,c=2*Math.PI*r,off=0,out='',total=sumSec(items);
   items.forEach(function(it){var f=total?(it.sec||0)/total:0;if(f<=0)return;var len=c*f;
-    out+='<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="none" stroke="'+CM[it.k]+'" stroke-width="'+sw+'" stroke-dasharray="'+len.toFixed(2)+' '+(c-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+(size/2)+' '+(size/2)+')"/>';
+    out+='<circle class="live" data-len="'+len.toFixed(2)+'" data-c="'+c.toFixed(2)+'" cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="none" stroke="'+CM[it.k]+'" stroke-width="'+sw+'" stroke-dasharray="0 '+c.toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+(size/2)+' '+(size/2)+')"/>';
     off+=len;});
   if(total<=0){out+='<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+r+'" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="'+sw+'"/>'}
   return '<svg viewBox="0 0 '+size+' '+size+'">'+out+
-    '<text x="'+(size/2)+'" y="'+(size/2+(big.length>4?-2:2))+'" text-anchor="middle" fill="#F5F5F7" font-size="'+(size*0.15)+'" font-weight="300">'+big+'</text>'+
+    '<text x="'+(size/2)+'" y="'+(size/2+(big.length>4?-2:2))+'" text-anchor="middle" fill="#F5F5F7" font-size="'+(big.length>6?size*0.105:(big.length>4?size*0.125:size*0.15))+'" font-weight="300">'+big+'</text>'+
     (small?'<text x="'+(size/2)+'" y="'+(size/2+size*0.115)+'" text-anchor="middle" fill="#8A8A90" font-size="'+(size*0.072)+'">'+small+'</text>':'')+'</svg>';
 }
+function animateRing(){
+  requestAnimationFrame(function(){
+    var cs=document.querySelectorAll('circle.live');
+    for(var i=0;i<cs.length;i++){
+      var e=cs[i];
+      e.style.strokeDasharray=e.getAttribute('data-len')+' '+(parseFloat(e.getAttribute('data-c'))-parseFloat(e.getAttribute('data-len')));
+    }
+  });
+}
+function glow(color){
+  var g=document.getElementById('glow');
+  g.style.boxShadow='inset 0 0 150px 26px '+color;
+  g.classList.add('on');
+  clearTimeout(g._t);
+  g._t=setTimeout(function(){g.classList.remove('on')},560);
+}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function confetti(){
+  var cv=document.getElementById('fx'), ctx=cv.getContext('2d');
+  var W=cv.width=window.innerWidth, H=cv.height=window.innerHeight;
+  var cols=['#0A84FF','#FF9F0A','#30D158','#BF5AF2','#FFD60A','#FF375F'], ps=[];
+  for(var i=0;i<170;i++){
+    ps.push({x:Math.random()*W, y:-30-Math.random()*H*0.5, vx:(Math.random()-0.5)*2.4, vy:2+Math.random()*3.4, s:5+Math.random()*7, r:Math.random()*6.28, vr:(Math.random()-0.5)*0.28, c:cols[Math.floor(Math.random()*cols.length)], a:1});
+  }
+  var t0=Date.now();
+  function frame(){
+    var dt=Date.now()-t0;
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<ps.length;i++){
+      var p=ps[i];
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.05; p.r+=p.vr;
+      if(p.y>H*0.72) p.a=Math.max(0,p.a-0.022);
+      ctx.save(); ctx.globalAlpha=p.a; ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);
+      ctx.restore();
+    }
+    if(dt<2800){requestAnimationFrame(frame)}else{ctx.clearRect(0,0,W,H)}
+  }
+  frame();
+  buzz([0,26,44,26,44,70]);
+  beep(880,0.09,0.1);
+  setTimeout(function(){beep(1108,0.09,0.1)},95);
+  setTimeout(function(){beep(1318,0.18,0.12)},200);
+}
+function renderCountdown(){
+  var now=new Date();
+  var exam=new Date(2027,11,18,8,30);
+  var d=Math.max(0,Math.ceil((exam.getTime()-new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime())/86400000));
+  var el=document.getElementById('countdown');
+  if(!el)return;
+  el.innerHTML='<span class="cdl">距离初试</span><b class="brush">'+d+'</b><span class="cdl unit">天</span>';
+}
+
 function renderToday(){
   var now=new Date(), ds=ymd(now), items=S.days[ds];
   var wd=['日','一','二','三','四','五','六'][now.getDay()];
@@ -165,6 +293,7 @@ function renderToday(){
   });
   h+='</div>';
   view.innerHTML=h;
+  animateRing();
 }
 
 function elapsed(){if(!S.timer)return 0;var t=S.timer;if(t.paused)return t.acc||0;return (t.acc||0)+(Date.now()-t.start)/1000}
@@ -194,7 +323,11 @@ function stopTimer(){
 function toggleTask(ds,i){
   var it=S.days[ds]&&S.days[ds][i];if(!it)return;
   it.done=!it.done;save();
-  if(it.done){tick2();try{navigator.vibrate&&navigator.vibrate(14)}catch(e){}}else{beep(420,0.05,0.06)}
+  if(it.done){
+    thump(false); tick2(); glow(CM[it.k]); buzz(16);
+    var allDone=S.days[ds].every(function(x){return x.done});
+    if(allDone)setTimeout(confetti,280);
+  }else{thump(true); beep(420,0.05,0.06)}
   if(S.tab==='today')renderToday();
 }
 
@@ -238,7 +371,29 @@ function renderCal(){
     dit.forEach(function(it){h+='<div class="lg"><i style="background:'+CM[it.k]+'"></i>'+NM[it.k]+'<b>'+(it.sec?fmtDur(it.sec):'—')+'</b></div>'});
     h+='</div></div>';
   }else{h+='<div class="detail" style="justify-content:center;color:var(--fg3);font-size:13px;padding:26px">这一天没有记录</div>'}
+  h+=barChartHTML();
   document.getElementById('view').innerHTML=h;
+  animateRing();
+}
+
+function barChartHTML(){
+  var out='<div class="sect">近 14 天</div><div class="chartbox"><div class="bars">';
+  var now=new Date(), days=[];
+  for(var i=13;i>=0;i--){days.push(ymd(new Date(now.getTime()-i*86400000)))}
+  var max=1;
+  days.forEach(function(ds){var it=S.days[ds];if(it){var t=sumSec(it);if(t>max)max=t}});
+  var sel=S.sel||ymd(now);
+  days.forEach(function(ds){
+    var it=S.days[ds], t=it?sumSec(it):0;
+    var hgt=Math.max(2,Math.round(t/max*100));
+    out+='<div class="bar-col'+(ds===sel?' sel':'')+'" data-day="'+ds+'"><div class="barstack" style="height:'+hgt+'%">';
+    if(it&&t>0){it.forEach(function(x){if(!x.sec)return;out+='<div class="seg" style="height:'+(x.sec/t*100).toFixed(1)+'%;background:'+CM[x.k]+'"></div>'})}
+    out+='</div><div class="barlab">'+new Date(ds).getDate()+'</div></div>';
+  });
+  out+='</div><div class="chartlegend">';
+  out+='<span><i style="background:#0A84FF"></i>数学</span><span><i style="background:#FF9F0A"></i>英语</span><span><i style="background:#30D158"></i>408</span><span><i style="background:#BF5AF2"></i>单词</span>';
+  out+='</div></div>';
+  return out;
 }
 
 function renderSet(){
@@ -248,12 +403,13 @@ function renderSet(){
   h+='<div class="setrow"><span class="k">累计学习</span><span class="v">'+fmtDur(tot)+'</span></div>';
   h+='<div class="setrow"><span class="k">完成任务</span><span class="v">'+dn+' / '+cnt+'</span></div>';
   h+='<div class="setrow"><span class="k">计划天数</span><span class="v">'+Object.keys(S.days).length+' 天</span></div>';
+
   h+='</div><div class="sect">数据备份</div><div class="box">';
   h+='<div class="setrow"><span class="k">导出</span><button class="btn" id="btnExp">复制备份</button></div>';
   h+='<div class="setrow"><span class="k">导入</span><button class="btn" id="btnImp">从下面恢复</button></div>';
   h+='<div class="setrow"><span class="k" style="color:#FF6B60">清空全部数据</span><button class="btn danger" id="btnClr">清空</button></div>';
   h+='</div><textarea id="ta" placeholder="点「复制备份」后会生成一段文本，发给自己的微信收藏；换手机时粘回来点「从下面恢复」"></textarea>';
-  h+='<p class="hint">数据只存在这台手机的浏览器里。清理浏览器数据就会丢，建议每周导出一次。</p>';
+  h+='<p class="hint">数据存在这台手机的浏览器里。清缓存、卸载重装、安卓系统自动清理存储，都会让它消失；每周点一次「复制备份」，十秒钟的事。</p>';
   document.getElementById('view').innerHTML=h;
   document.getElementById('btnExp').onclick=function(){
     var txt=JSON.stringify(S);
@@ -304,8 +460,9 @@ document.getElementById('view').addEventListener('click',function(e){
 });
 
 window.addEventListener('pagehide',save);
-document.addEventListener('visibilitychange',function(){if(document.hidden)save();else{syncTimer();if(S.tab==='today')renderToday()}});
+document.addEventListener('visibilitychange',function(){if(document.hidden)save();else{renderCountdown();syncTimer();if(S.tab==='today')renderToday()}});
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+renderCountdown();
 go(S.tab||'today');
 syncTimer();
 </script>

@@ -1,5 +1,5 @@
-var C='ky-v1';
-var ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+var C='ky-v2';
+var ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./font-wei.woff2'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(ASSETS).catch(function(){})}));
