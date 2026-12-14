@@ -134,6 +134,9 @@ nav.tabbar .inner{background:#17171B;backdrop-filter:blur(24px);-webkit-backdrop
 nav.tabbar button{color:#8A8A90}
 nav.tabbar button.on{background:#303038;color:#F5F5F7;font-weight:500}
 nav.tabbar button.on::after{display:none}
+.debt{margin:-6px 0 14px;padding:11px 14px;border-radius:13px;background:rgba(255,159,10,.10);border:1px solid rgba(255,159,10,.22);font-size:13px;color:#FFB340;text-align:center}
+.debt b{font-weight:600;font-size:15px}
+.tip{text-align:center;font-size:12px;color:var(--fg3);margin:-8px 0 14px;letter-spacing:.4px}
 </style>
 </head>
 <body>
@@ -183,7 +186,23 @@ function fmtDur(s){
   return hh?(d+'d'+hh+'h'):(d+'d');
 }
 function buildPlan(){var o={};PLAN.forEach(function(line){var p=line.split('|');o[p[0]]=[{k:'math',t:p[1],done:false,sec:0},{k:'eng',t:p[2],done:false,sec:0},{k:'cs',t:p[3],done:false,sec:0},{k:'word',t:p[4],done:false,sec:0}];});return o}
-function loadS(){try{var r=localStorage.getItem(KEY);if(!r)return null;var o=JSON.parse(r);if(o&&o.v===1&&o.days)return o}catch(e){}return null}
+function loadS(){
+  try{
+    var r=localStorage.getItem(KEY);if(!r)return null;
+    var o=JSON.parse(r);
+    if(!o||o.v!==1||!o.days)return null;
+    // 跨会话计时校验：超过 4 小时视为上次没关，直接作废
+    if(o.timer&&o.timer.start){
+      var span=(Date.now()-o.timer.start)/1000;
+      if(span>4*3600){o.timer=null;o._stale=1}
+    }
+    // 计划合并：新加的日期补进来，已有的打卡不动
+    var base=buildPlan();
+    Object.keys(base).forEach(function(d){if(!o.days[d])o.days[d]=base[d]});
+    return o;
+  }catch(e){}
+  return null;
+}
 var S=loadS()||{v:1,days:buildPlan(),timer:null,tab:'today',cm:null,sel:null};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},1700)}
@@ -272,30 +291,60 @@ function renderCountdown(){
   el.innerHTML='<span class="cdl">距离初试</span><b class="brush">'+d+'</b><span class="cdl unit">天</span>';
 }
 
+function pastUndone(todayStr){
+  var out=[];
+  Object.keys(S.days).sort().forEach(function(d){
+    if(d>=todayStr)return;
+    S.days[d].forEach(function(it,idx){
+      if(!it.done)out.push({ds:d,idx:idx,it:it});
+    });
+  });
+  return out;
+}
+
+function taskCard(ds,idx,it,showDate){
+  var run=S.timer&&S.timer.k===it.k&&S.timer.ds===ds;
+  var h='<div class="task'+(it.done?' done':'')+'">';
+  h+='<div class="bar" style="background:'+CM[it.k]+'"></div><div class="row">';
+  h+='<div class="chk'+(it.done?' on':'')+'" data-act="chk" data-ds="'+ds+'" data-i="'+idx+'"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>';
+  h+='<div class="meta"><div class="name">'+NM[it.k]+(showDate?' · 补 '+ds.slice(5).replace('-','/')+' 的':'')+'</div><div class="txt">'+it.t+'</div></div>';
+  h+='<div class="right"><div class="dur">'+(it.sec?fmtDur(it.sec):'')+'</div>';
+  h+='<div class="play'+(run&&!S.timer.paused?' on':'')+'" data-act="play" data-ds="'+ds+'" data-i="'+idx+'"><svg viewBox="0 0 24 24"><path d="'+(run&&!S.timer.paused?'M7 5h4v14H7zM13 5h4v14h-4z':'M8 5v14l11-7z')+'"/></svg></div>';
+  h+='</div></div></div>';
+  return h;
+}
+
 function renderToday(){
   var now=new Date(), ds=ymd(now), items=S.days[ds];
   var wd=['日','一','二','三','四','五','六'][now.getDay()];
   document.getElementById('daybadge').innerHTML='<b>'+p2(now.getMonth()+1)+'/'+p2(now.getDate())+'</b>周'+wd;
   var view=document.getElementById('view');
-  if(!items){view.innerHTML='<div class="empty-state">今天不在 12.14 – 1.31 的计划期内<br><br>去「日历」可以回看任何一天</div>';return}
-  var total=sumSec(items), done=items.filter(function(i){return i.done}).length;
-  var h='<div class="ringwrap">'+ringSVG(items,176,16,fmtDur(total),done+' / '+items.length+' 项')+'</div>';
-  h+='<div class="tasks">';
-  items.forEach(function(it,idx){
-    var run=S.timer&&S.timer.k===it.k&&S.timer.ds===ds;
-    h+='<div class="task'+(it.done?' done':'')+'">';
-    h+='<div class="bar" style="background:'+CM[it.k]+'"></div><div class="row">';
-    h+='<div class="chk'+(it.done?' on':'')+'" data-act="chk" data-i="'+idx+'"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>';
-    h+='<div class="meta"><div class="name">'+NM[it.k]+'</div><div class="txt">'+it.t+'</div></div>';
-    h+='<div class="right"><div class="dur">'+(it.sec?fmtDur(it.sec):'')+'</div>';
-    h+='<div class="play'+(run&&!S.timer.paused?' on':'')+'" data-act="play" data-i="'+idx+'"><svg viewBox="0 0 24 24"><path d="'+(run&&!S.timer.paused?'M7 5h4v14H7zM13 5h4v14h-4z':'M8 5v14l11-7z')+'"/></svg></div>';
-    h+='</div></div></div>';
-  });
-  h+='</div>';
+  var und=pastUndone(ds);
+  var h='';
+  if(items){
+    var total=sumSec(items), done=items.filter(function(x){return x.done}).length;
+    h+='<div class="ringwrap">'+ringSVG(items,176,16,fmtDur(total),done+' / '+items.length+' 项')+'</div>';
+    if(und.length){
+      h+='<div class="debt">前面还有 <b>'+und.length+'</b> 项没勾，往下翻</div>';
+    }
+    if(done===0&&sumSec(items)===0){
+      h+='<div class="tip">点 ▶ 记录时长 · 点 ○ 标记完成</div>';
+    }
+    h+='<div class="tasks">';
+    items.forEach(function(it,idx){h+=taskCard(ds,idx,it,false)});
+    h+='</div>';
+  }else if(und.length===0){
+    view.innerHTML='<div class="empty-state">今天不在 12.14 – 1.31 的计划期内<br><br>去「日历」可以回看任何一天</div>';
+    return;
+  }
+  if(und.length){
+    h+='<div class="sect">待补 · '+und.length+' 项</div><div class="tasks">';
+    und.forEach(function(u){h+=taskCard(u.ds,u.idx,u.it,true)});
+    h+='</div>';
+  }
   view.innerHTML=h;
   animateRing();
 }
-
 function elapsed(){if(!S.timer)return 0;var t=S.timer;if(t.paused)return t.acc||0;return (t.acc||0)+(Date.now()-t.start)/1000}
 function syncTimer(){
   var bar=document.getElementById('timerbar');
@@ -313,8 +362,9 @@ function startTimer(k,ds){
 function stopTimer(){
   if(!S.timer)return;
   var e=Math.round(elapsed()),items=S.days[S.timer.ds];
-  if(items){items.forEach(function(it){if(it.k===S.timer.k)it.sec=(it.sec||0)+e})}
-  var kept=e>=5?'已记 '+fmtDur(e):'';
+  var keep=e>=5;
+  if(keep&&items){items.forEach(function(it){if(it.k===S.timer.k)it.sec=(it.sec||0)+e})}
+  var kept=keep?'已记 '+fmtDur(e):'';
   S.timer=null;save();
   document.getElementById('timerbar').classList.remove('on');
   renderToday();
@@ -324,6 +374,7 @@ function toggleTask(ds,i){
   var it=S.days[ds]&&S.days[ds][i];if(!it)return;
   it.done=!it.done;save();
   if(it.done){
+    if(S.timer&&S.timer.k===it.k&&S.timer.ds===ds){stopTimer()}
     thump(false); tick2(); glow(CM[it.k]); buzz(16);
     var allDone=S.days[ds].every(function(x){return x.done});
     if(allDone)setTimeout(confetti,280);
@@ -336,8 +387,9 @@ document.getElementById('view').addEventListener('click',function(e){
   while(t&&t!==this){if(t.getAttribute&&t.getAttribute('data-act')){el=t;break}t=t.parentNode}
   if(!el)return;
   var act=el.getAttribute('data-act');
-  if(act==='chk'){toggleTask(ymd(new Date()),+el.getAttribute('data-i'))}
-  else if(act==='play'){var i=+el.getAttribute('data-i');var items=S.days[ymd(new Date())];if(items)startTimer(items[i].k,ymd(new Date()))}
+  var eds=el.getAttribute('data-ds'), eidx=+el.getAttribute('data-i');
+  if(act==='chk'){toggleTask(eds,eidx)}
+  else if(act==='play'){var items=S.days[eds];if(items&&items[eidx])startTimer(items[eidx].k,eds)}
 });
 document.getElementById('tPause').addEventListener('click',function(){
   if(!S.timer)return;var t=S.timer;
@@ -397,8 +449,11 @@ function barChartHTML(){
 }
 
 function renderSet(){
-  var tot=0,cnt=0,dn=0;
-  Object.keys(S.days).forEach(function(k){S.days[k].forEach(function(it){tot+=it.sec||0;cnt++;if(it.done)dn++})});
+  var tot=0,cnt=0,dn=0,todayStr=ymd(new Date());
+  Object.keys(S.days).forEach(function(k){
+    if(k>todayStr)return;
+    S.days[k].forEach(function(it){tot+=it.sec||0;cnt++;if(it.done)dn++});
+  });
   var h='<div class="sect">总览</div><div class="box">';
   h+='<div class="setrow"><span class="k">累计学习</span><span class="v">'+fmtDur(tot)+'</span></div>';
   h+='<div class="setrow"><span class="k">完成任务</span><span class="v">'+dn+' / '+cnt+'</span></div>';
@@ -412,7 +467,8 @@ function renderSet(){
   h+='<p class="hint">数据存在这台手机的浏览器里。清缓存、卸载重装、安卓系统自动清理存储，都会让它消失；每周点一次「复制备份」，十秒钟的事。</p>';
   document.getElementById('view').innerHTML=h;
   document.getElementById('btnExp').onclick=function(){
-    var txt=JSON.stringify(S);
+    var snap=JSON.parse(JSON.stringify(S));snap.timer=null;snap._stale=undefined;
+    var txt=JSON.stringify(snap);
     document.getElementById('ta').value=txt;
     try{navigator.clipboard.writeText(txt).then(function(){toast('已复制')},function(){toast('已生成，请手动复制')})}catch(e){toast('已生成，请手动复制')}
   };
@@ -465,6 +521,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 renderCountdown();
 go(S.tab||'today');
 syncTimer();
+if(S._stale){delete S._stale;save();setTimeout(function(){toast('上次计时没关，超过 4 小时已作废')},600)}
 </script>
 </body>
 </html>
