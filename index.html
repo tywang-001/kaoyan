@@ -137,6 +137,13 @@ nav.tabbar button.on::after{display:none}
 .debt{margin:-6px 0 14px;padding:11px 14px;border-radius:13px;background:rgba(255,159,10,.10);border:1px solid rgba(255,159,10,.22);font-size:13px;color:#FFB340;text-align:center}
 .debt b{font-weight:600;font-size:15px}
 .tip{text-align:center;font-size:12px;color:var(--fg3);margin:-8px 0 14px;letter-spacing:.4px}
+.cfm{position:fixed;inset:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:80;display:flex;align-items:center;justify-content:center;padding:28px;opacity:0;pointer-events:none;transition:opacity .18s}
+.cfm.on{opacity:1;pointer-events:auto}
+.cfm-inner{background:#1C1C20;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:24px 20px 18px;width:100%;max-width:320px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.cfm-t{font-size:14px;line-height:1.65;color:#F5F5F7;text-align:center;margin-bottom:20px}
+.cfm-t b{font-size:17px;font-weight:600;display:block;margin-top:6px}
+.cfm-b{display:flex;gap:10px}
+.cfm-b .btn{flex:1;padding:12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -165,6 +172,12 @@ nav.tabbar button.on::after{display:none}
 </div></nav>
 <canvas id='fx'></canvas>
 <div id='glow'></div>
+<div class='cfm' id='cfm'><div class='cfm-inner'>
+<div class='cfm-t' id='cfmT'></div>
+<div class='cfm-b'>
+<button class='btn' id='cfmNo'>取消</button>
+<button class='btn primary' id='cfmYes'>切换</button>
+</div></div></div>
 <div class='toast' id='toast'></div>
 <script>
 const PLAN=["2026-12-14|数学 P35–37 连续性、间断点分类|英语 P2–10 简单句核心构成|408 P1–4 绪论、算法概念|单词 100 新词","2026-12-15|数学 P38–41 连续性质、闭区间性质|英语 P11–17 时态①一般时|408 P4–12 算法效率、本章题|单词 100 新词","2026-12-16|数学 P42–46 导数与微分概念|英语 P17–22 时态②进行/完成|408 P13–18 线性表、顺序表定义|单词 100 新词","2026-12-17|数学 P47–51 求导法则、高阶导数|英语 P22–27 时态③完成进行|408 P18–21 顺序表操作 +写代码|单词 100 新词","2026-12-18|数学 P52–54 导数定义题型|英语 P27–32 情态|408 P21–30 顺序表·试题|单词 100 新词","2026-12-19|数学 P54–58 复合/隐函数/参数方程|英语 P32–40 语态|408 P30–36 单链表定义与操作|单词 100 新词","2026-12-20|数学 660 题：第 1–2 章|英语 P40–43 否定、强调|408 P36–45 双链表/循环 +写代码|单词 100 新词","2026-12-21|数学 P59–62 罗尔、拉格朗日|英语 P44–53 限定词、形容词副词|408 P45–62 线性表·解析|单词 100 新词","2026-12-22|数学 P62–65 柯西、泰勒|英语 P53–62 介词短语|408 P63–69 栈 + 试题|单词 100 新词","2026-12-23|数学 P66–68 极值最值、凹向拐点|英语 P62–71 同位语、插入语|408 P69–76 栈解析、队列概念|单词 100 新词","2026-12-24|数学 P68–70 渐近线、方程的根|英语 P72–79 非谓语①②|408 P76–82 队列顺序/链式|单词 100 新词","2026-12-25|数学 P71–72 不等式证明|英语 P79–92 非谓语③④|408 P82–90 双端队列、试题|单词 100 新词","2026-12-26|数学 P72–73 中值定理证明题|英语 复习第一部分 + 造句|408 P90–96 栈队列应用|单词 100 新词","2026-12-27|数学 660 题：第 3 章|英语 附录长难句 5 句|408 P96–108 应用解析、数组矩阵|单词 100 新词","2026-12-28|数学 P74–76 不定积分概念与性质|英语 P94–101 并列句|408 P108–111 矩阵试题、串定义|单词 100 新词","2026-12-29|数学 P76–77 基本积分公式|英语 P102–109 宾语从句|408 P111–118 KMP 算法|单词 100 新词","2026-12-30|数学 P77–80 换元法|英语 P109–112 表语从句|408 P118–124 KMP 优化、串总结|单词 100 新词","2026-12-31|数学 P80–81 分部积分|英语 P110–112 主语从句|408 P124–129 树的基本概念|单词 100 新词","2027-01-01|数学 P81–84 三类常见可积函数|英语 P112–121 同位语从句|408 P129–140 二叉树概念|单词 100 新词","2027-01-02|数学 P85–89 不定积分常考题型|英语 P122–130 定语从句①|408 P140–146 遍历 +写代码|单词 100 新词","2027-01-03|数学 660 题：第 4 章|英语 P130–138 定语从句②|408 P146–152 线索二叉树、试题|单词 100 新词","2027-01-04|数学 P90–93 定积分概念、变上限|英语 P138–145 状语从句①|408 P152–168 遍历解析|单词 100 新词","2027-01-05|数学 P93–96 定积分的计算|英语 P145–151 状语从句②|408 P168–175 树、森林|单词 100 新词","2027-01-06|数学 P97–100 定积分计算题型|英语 P152–154 虚拟|408 P175–183 解析、哈夫曼|单词 100 新词","2027-01-07|数学 P100–103 变上限积分|英语 P154–159 倒装|408 P183–193 并查集、本章总结|单词 100 新词","2027-01-08|数学 P104–107 反常积分|英语 P159–164 强调|408 P194–201 图的概念|单词 100 新词","2027-01-09|数学 P108–110 反常积分题型|英语 复习第二部分|408 P201–206 图的存储|单词 100 新词","2027-01-10|数学 P111–118 定积分的应用|英语 P166–172 断开·标点|408 P206–214 图操作、试题|单词 100 新词","2027-01-11|数学 P119–122 微分方程、一阶|英语 P168–180 断开·连接词|408 P214–221 BFS/DFS +写代码|单词 100 新词","2027-01-12|数学 P122–126 可降阶、高阶线性|英语 P180–190 断开·主谓|408 P221–226 试题、最小生成树|单词 100 新词","2027-01-13|数学 P127–133 方程求解、综合、应用|英语 P190–202 简化长难句|408 P226–232 最短路径|单词 100 新词","2027-01-14|数学 P134–138 多元极限/偏导/全微分|英语 真题长难句 3 句|408 P232–237 拓扑、关键路径|单词 100 新词","2027-01-15|数学 P138–141 多元题型|英语 真题长难句 3 句|408 P237–246 图应用·试题|单词 100 新词","2027-01-16|数学 P141–145 复合、隐函数微分法|英语 真题长难句 3 句|408 P246–263 解析 + 本章总结|单词 100 新词","2027-01-17|数学 660 题：第 5 章|英语 真题长难句 3 句|408 第 6 章 回炉|单词 100 新词","2027-01-18|数学 P145–153 多元极值、拉格朗日|英语 P203–216 分裂结构|408 P264–272 顺序、折半查找|单词 100 新词","2027-01-19|数学 P154–156 二重积分概念性质|英语 P203–216 续|408 P272–282 试题、BST|单词 100 新词","2027-01-20|数学 P156–160 二重积分计算|英语 P216–225 嵌套结构|408 P282–291 平衡二叉树、红黑树|单词 100 新词","2027-01-21|数学 P162–165 常数项级数|英语 P225–244 平行结构|408 P291–304 试题、B 树|单词 100 新词","2027-01-22|数学 P165–168 审敛准则与题型|英语 附录 5 句|408 P304–311 B+树、试题|单词 100 新词","2027-01-23|数学 P168–171 幂级数收敛域|英语 附录 5 句|408 P311–324 解析、散列表|单词 100 新词","2027-01-24|数学 P176–180 傅里叶级数|英语 附录 5 句|408 P324–331 散列试题、总结|单词 100 新词","2027-01-25|数学 P181–183 向量代数|英语 真题长难句 3 句|408 P331–338 排序概念、插入排序|单词 100 新词","2027-01-26|数学 P183–186 空间平面与直线|英语 真题长难句 3 句|408 P338–346 试题、冒泡、快排|单词 100 新词","2027-01-27|数学 P186–188 曲面与空间曲线|英语 真题长难句 3 句|408 P346–357 快排试题、选择排序|单词 100 新词","2027-01-28|数学 P188–191 多元微分几何应用|英语 真题长难句 3 句|408 P357–370 堆排序、试题|单词 100 新词","2027-01-29|数学 P191–195 三重积分|英语 真题长难句 3 句|408 P370–380 归并、基数、比较|单词 100 新词","2027-01-30|数学 P195–202 曲线积分（两类）|英语 真题长难句 3 句|408 P380–386 外部排序|单词 100 新词","2027-01-31|数学 P202–206 曲面积分（两类）|英语 真题长难句 3 句|408 P386–392 试题、全章回炉|单词 100 新词"];
@@ -354,11 +367,39 @@ function syncTimer(){
   document.getElementById('tbig').textContent=fmtClock(elapsed());
   document.getElementById('tPause').textContent=S.timer.paused?'继续':'暂停';
 }
-function startTimer(k,ds){
-  if(S.timer){var same=S.timer.k===k&&S.timer.ds===ds;stopTimer();if(same)return}
+function doStart(k,ds){
   S.timer={k:k,ds:ds,start:Date.now(),acc:0,paused:false};
   save();syncTimer();renderToday();beep(1046,0.06,0.08);
 }
+var _pend=null;
+function askSwitch(fromK,toK,toDs,secs){
+  _pend={k:toK,ds:toDs};
+  var box=document.getElementById('cfm');
+  document.getElementById('cfmT').innerHTML='<b>'+NM[fromK]+'</b>正在计时 · 已记 '+fmtDur(secs)+'<br><br>要切换到 '+NM[toK]+' 吗？';
+  box.classList.add('on');
+}
+function closeCfm(){
+  document.getElementById('cfm').classList.remove('on');
+  _pend=null;
+}
+function startTimer(k,ds){
+  if(S.timer){
+    var same=S.timer.k===k&&S.timer.ds===ds;
+    if(same){stopTimer();return}
+    var secs=Math.round(elapsed());
+    // 30 秒以内视为误触，直接切；否则先确认
+    if(secs<30){stopTimer();doStart(k,ds);return}
+    askSwitch(S.timer.k,k,ds,secs);
+    return;
+  }
+  doStart(k,ds);
+}
+document.getElementById('cfmYes').onclick=function(){
+  var p=_pend;if(!p){closeCfm();return}
+  stopTimer();closeCfm();doStart(p.k,p.ds);
+};
+document.getElementById('cfmNo').onclick=function(){closeCfm();toast('已取消，'+NM[S.timer?S.timer.k:'math']+' 继续计时')};
+document.getElementById('cfm').onclick=function(e){if(e.target===this)closeCfm()};
 function stopTimer(){
   if(!S.timer)return;
   var e=Math.round(elapsed()),items=S.days[S.timer.ds];
