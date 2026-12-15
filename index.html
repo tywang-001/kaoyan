@@ -156,6 +156,9 @@ nav.tabbar button.on::after{display:none}
 .inp-u{font-size:13px;color:var(--fg2)}
 .inp-b{display:flex;gap:10px}
 .inp-b .btn{flex:1;padding:12px}
+.inp-clr{text-align:center;font-size:12px;color:#FF6B60;margin-top:14px;padding:6px;cursor:pointer;opacity:.85}
+.inp-clr:active{opacity:.5}
+.inp-t small{display:block;margin-top:5px;font-size:11.5px;color:var(--fg3)}
 .lg.tap{cursor:pointer}
 .lg.tap:active{opacity:.6}
 .dur.tap{cursor:pointer;min-width:44px;text-align:right}
@@ -198,7 +201,8 @@ nav.tabbar button.on::after{display:none}
 <div class='inp' id='inp'><div class='inp-inner'>
 <div class='inp-t' id='inpT'></div>
 <div class='inp-row'><input type='number' id='inpV' inputmode='numeric' placeholder='0' min='0' max='720'><span class='inp-u'>分钟</span></div>
-<div class='inp-b'><button class='btn' id='inpCancel'>取消</button><button class='btn primary' id='inpOk'>确定</button></div>
+<div class='inp-b'><button class='btn' id='inpCancel'>取消</button><button class='btn primary' id='inpOk'>追加</button></div>
+<div class='inp-clr' id='inpClr'>把这一科清零</div>
 </div></div>
 <div class='cfm' id='cfm'><div class='cfm-inner'>
 <div class='cfm-t' id='cfmT'></div>
@@ -419,12 +423,22 @@ function openDur(ds,k){
   var it=null;items.forEach(function(x){if(x.k===k)it=x});
   if(!it)return;
   _dur={ds:ds,k:k};
-  var cur=Math.round((it.sec||0)/60);
-  document.getElementById('inpT').innerHTML=NM[k]+' · '+ds.slice(5).replace('-','/')+' 的总时长';
+  var cur=it.sec||0;
+  document.getElementById('inpT').innerHTML=NM[k]+' · '+ds.slice(5).replace('-','/')
+    +'<small>当前 '+(cur>0?fmtDur(cur):'0')+'，补多少加多少</small>';
   var v=document.getElementById('inpV');
-  v.value=cur>0?cur:'';
+  v.value='';
   document.getElementById('inp').classList.add('on');
-  setTimeout(function(){try{v.focus();v.select()}catch(e){}},120);
+  setTimeout(function(){try{v.focus()}catch(e){}},120);
+}
+function clearDur(){
+  if(!_dur)return;
+  var items=S.days[_dur.ds];
+  if(items){items.forEach(function(x){if(x.k===_dur.k)x.sec=0})}
+  save();
+  var d=_dur;closeDur();
+  toast('已清零 '+NM[d.k]);
+  if(S.tab==='cal')renderCal();else renderToday();
 }
 function closeDur(){
   document.getElementById('inp').classList.remove('on');
@@ -434,16 +448,22 @@ function closeDur(){
 function commitDur(){
   if(!_dur){closeDur();return}
   var v=parseInt(document.getElementById('inpV').value,10);
-  if(isNaN(v)||v<0)v=0;
+  if(isNaN(v)||v<=0){closeDur();return}
   if(v>720)v=720;
   var items=S.days[_dur.ds];
-  if(items){items.forEach(function(x){if(x.k===_dur.k)x.sec=v*60})}
+  var old=0;
+  if(items){
+    items.forEach(function(x){
+      if(x.k===_dur.k){old=x.sec||0;x.sec=old+v*60}
+    });
+  }
   save();
   var d=_dur;closeDur();
-  toast(v>0?('已设 '+NM[d.k]+' '+v+' 分钟'):('已清空 '+NM[d.k]));
+  toast('+'+v+' 分钟 → '+NM[d.k]+' 共 '+fmtDur(old+v*60));
   if(S.tab==='cal')renderCal();else renderToday();
 }
 document.getElementById('inpOk').onclick=commitDur;
+document.getElementById('inpClr').onclick=clearDur;
 document.getElementById('inpCancel').onclick=closeDur;
 document.getElementById('inp').onclick=function(e){if(e.target===this)closeDur()};
 document.getElementById('inpV').addEventListener('keydown',function(e){if(e.key==='Enter')commitDur()});
